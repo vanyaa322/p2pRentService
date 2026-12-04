@@ -1,0 +1,24 @@
+@startuml
+left to right direction
+
+actor "Арендатор" as Renter
+actor "Арендодатель" as Landlord
+
+rectangle "Сервис аренды вещей" {
+    usecase "Создать заявку" as UC1
+    usecase "Просмотреть свои заявки" as UC2
+    usecase "Отменить заявку" as UC3
+
+    usecase "Просмотреть входящие заявки" as UC4
+    usecase "Подтвердить заявку" as UC5
+    usecase "Отклонить заявку" as UC6
+}
+
+Renter --> UC1
+Renter --> UC2
+Renter --> UC3
+
+Landlord --> UC4
+Landlord --> UC5
+Landlord --> UC6
+@enduml

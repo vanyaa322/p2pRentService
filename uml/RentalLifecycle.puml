@@ -1,0 +1,13 @@
+@startuml
+[*] --> CONFIRMED : Заявка подтверждена
+
+CONFIRMED --> ACTIVE : Обе стороны подтвердили передачу
+
+ACTIVE --> ACTIVE : Истёк срок аренды: is_overdue = true
+
+ACTIVE --> ACTIVE : Согласовано продление аренды
+
+ACTIVE --> COMPLETED : Обе стороны подтвердили возврат
+
+COMPLETED --> [*]
+@enduml

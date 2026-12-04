@@ -1,0 +1,37 @@
+
+@startuml
+
+actor "Арендатор" as Renter
+participant "Backend" as API
+database "PostgreSQL" as DB
+queue "Kafka" as Kafka
+actor "Арендодатель" as Landlord
+
+Renter -> API : Создать заявку
+API -> DB : Проверить доступность вещи
+DB --> API : Вещь доступна
+
+API -> DB : Сохранить заявку (PENDING)
+DB --> API : Заявка сохранена
+
+API -> Kafka : Событие RentalRequested
+API --> Renter : Заявка создана
+
+Kafka -> API : Обработка события
+API --> Landlord : Уведомление о новой заявке
+
+Landlord -> API : Подтвердить заявку
+
+API -> DB : Проверить доступность повторно
+DB --> API : Вещь доступна
+
+API -> DB : Установить CONFIRMED\nОтклонить конфликтующие заявки
+DB --> API : Изменения сохранены
+
+API -> Kafka : Событие RentalConfirmed
+API --> Landlord : Заявка подтверждена
+
+Kafka -> API : Обработка события
+API --> Renter : Уведомление о подтверждении
+
+@enduml

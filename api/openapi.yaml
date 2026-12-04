@@ -1,0 +1,173 @@
+openapi: 3.0.3
+info:
+  title: P2P Rent Service — пример REST API
+  version: 0.1.0
+  description: api - просмотр вещей и оформление аренды.
+servers:
+  - url: http://localhost:8000
+paths:
+  /items:
+    get:
+      summary: получить список объявлений
+      responses:
+        '200':
+          description: список объявлений
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+  /items/{id}:
+    get:
+      summary: получить объявление
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: объявление найдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '404':
+          description: объявление не найдено
+  /rentals:
+    post:
+      summary: создать заявку на аренду
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RentalRequest'
+      responses:
+        '201':
+          description: заявка создана со статусом PENDING
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rental'
+        '401':
+          description: необходима авторизация
+        '409':
+          description: период недоступен для бронирования
+  /rentals/{id}:
+    get:
+      summary: получить информацию об аренде
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RentalId'
+      responses:
+        '200':
+          description: информация об аренде
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rental'
+        '401':
+          description: необходима авторизация
+        '403':
+          description: нет доступа к этой аренде
+        '404':
+          description: аренда не найдена
+  /rentals/{id}/confirm:
+    post:
+      summary: подтвердить заявку (арендодатель)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RentalId'
+      responses:
+        '200':
+          description: статус изменён на CONFIRMED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rental'
+        '403':
+          description: подтверждать может только арендодатель
+        '409':
+          description: заявка уже закрыта или период занят
+  /rentals/{id}/reject:
+    post:
+      summary: отклонить заявку (арендодатель)
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/RentalId'
+      responses:
+        '200':
+          description: статус изменён на REJECTED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rental'
+        '403':
+          description: отклонять может только арендодатель
+        '409':
+          description: заявка не ожидает решения
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    RentalId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+  schemas:
+    Item:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 15
+        title:
+          type: string
+          example: Фотоаппарат
+        price:
+          type: number
+          example: 1200
+        price_unit:
+          type: string
+          enum: [HOUR, DAY]
+    RentalRequest:
+      type: object
+      required: [item_id, start_at, end_at]
+      properties:
+        item_id:
+          type: integer
+          example: 15
+        start_at:
+          type: string
+          format: date-time
+        end_at:
+          type: string
+          format: date-time
+    Rental:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 101
+        item_id:
+          type: integer
+          example: 15
+        status:
+          type: string
+          enum: [PENDING, CONFIRMED, REJECTED, CANCELLED, EXPIRED, ACTIVE, COMPLETED]
+        total_price:
+          type: number
+          example: 2400
